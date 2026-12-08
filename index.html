@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>খাতার ছবি থেকে হিসাব</title>
+<meta name="claude:search" content="দোকানের হাতে লেখা দৈনিক হিসাবের খাতার ছবি তুললে এআই সংখ্যা পড়ে জমা, খরচ, নেট ও ক্যাশ বক্সের বেশি-কম মিলিয়ে দেয়। বাংলা ভাষার মোবাইল-বান্ধব হিসাব মেলানোর টুল, ক্যাশবুক বা খাতা স্ক্যানারের মতো।">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#5d6773;--bd:#d8dde3;--ac:#1f7a4d;--ac2:#fff;--in:#fff8d6;--ok:#1f7a4d;--bad:#b3261e;--warn:#fff1d6;--wt:#6a4a00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--card:#1d2226;--tx:#eceff2;--mu:#a2acb7;--bd:#363e46;--ac:#4cc38a;--ac2:#06220f;--in:#3a3519;--ok:#4cc38a;--bad:#ff8a80;--warn:#3a2f10;--wt:#ffd98a}}
+:root[data-theme="dark"]{--bg:#14171a;--card:#1d2226;--tx:#eceff2;--mu:#a2acb7;--bd:#363e46;--ac:#4cc38a;--ac2:#06220f;--in:#3a3519;--ok:#4cc38a;--bad:#ff8a80;--warn:#3a2f10;--wt:#ffd98a}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Arial,"Noto Sans Bengali","Nirmala UI",sans-serif;font-size:16px;line-height:1.45}
+main{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:6px 0 2px}h2{font-size:16px;margin:0 0 8px}
+.mu{color:var(--mu);font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+button{font:inherit;border:0;border-radius:10px;padding:12px 14px;background:var(--ac);color:var(--ac2);font-weight:700;width:100%;cursor:pointer}
+button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac);width:auto;padding:8px 12px;font-weight:600}
+button:disabled{opacity:.5}
+input[type=text]{font:inherit;color:var(--tx);background:var(--in);border:1px solid var(--bd);border-radius:8px;padding:9px;width:100%;min-width:0}
+.row{display:grid;grid-template-columns:1fr 112px 30px;gap:6px;margin-bottom:6px;align-items:center}
+.row input.n{text-align:right}.x{background:none;border:0;color:var(--mu);padding:0;width:30px;font-size:18px}
+.line{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd)}
+.line:last-child{border:0}.big{font-size:18px;font-weight:700}
+.warn{background:var(--warn);color:var(--wt);border-radius:10px;padding:10px;margin-top:10px;font-size:14px}
+.warn ul{margin:4px 0 0;padding-left:18px}
+#prev{max-width:100%;max-height:220px;border-radius:10px;display:none;margin:10px auto 0}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.hr{display:grid;grid-template-columns:1fr 36px;gap:6px;margin-bottom:6px}.hr button{padding:10px;text-align:left;font-weight:600;background:var(--in);color:var(--tx);border:1px solid var(--bd)}.hr button.d{text-align:center;padding:0;background:none;color:var(--mu)}
+.two{display:grid;grid-template-columns:1fr 130px;gap:8px;align-items:center;margin:6px 0}
+</style></head><body><main>
+<h1>🧾 খাতার ছবি থেকে হিসাব</h1>
+<div class="mu">খাতার ছবি তুলুন বা বেছে নিন। সংখ্যা পড়ে নিজে হিসাব মিলিয়ে দেবে।</div>
+
+<div class="card">
+  <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+  <input id="file" type="file" accept="image/*" hidden>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button id="pick">📷 ক্যামেরা</button><button id="pickG">🖼️ গ্যালারি</button></div>
+  <img id="prev" alt="খাতার ছবি">
+  <div id="st" class="mu" style="margin-top:8px"></div>
+  <div id="warn"></div>
+</div>
+
+<div id="sheet">
+<div class="card">
+  <h2>তারিখ ও ভাংতি</h2>
+  <div class="two"><span>তারিখ</span><input id="date" type="text" placeholder="08/12/25"></div>
+  <div class="two"><span>সকালের ভাংতি (ক্যাশ বক্স)</span><input id="open" class="n" type="text" inputmode="numeric" style="text-align:right"></div>
+</div>
+<div class="card"><h2>জমা (আয়)</h2><div id="inc"></div><button class="sec" id="addI">+ লাইন যোগ</button></div>
+<div class="card"><h2>খরচ (ব্যয়)</h2><div id="exp"></div><button class="sec" id="addE">+ লাইন যোগ</button></div>
+<div class="card">
+  <h2>হিসাব</h2>
+  <div class="line"><span>মোট জমা</span><b id="ti"></b></div>
+  <div class="line"><span>মোট খরচ</span><b id="te"></b></div>
+  <div class="line"><span>দিনের নেট</span><b id="net"></b></div>
+  <div class="line"><span>রাতে বক্সে থাকার কথা</span><b id="exr" class="big"></b></div>
+  <div class="two"><span>বক্সে আসলে আছে (গুনে লিখুন)</span><input id="cnt" type="text" inputmode="numeric" style="text-align:right"></div>
+  <div class="line"><span>বেশি / কম</span><b id="diff" class="big"></b></div>
+  <div class="two"><span>পরদিনের ভাংতি</span><input id="nxt" type="text" inputmode="numeric" style="text-align:right"></div>
+  <div class="line"><span>বক্স থেকে সরানো টাকা</span><b id="mv"></b></div>
+</div>
+<button id="wa" style="background:#25a244;color:#fff;margin-bottom:6px">📤 হোয়াটসঅ্যাপে পাঠান</button>
+<textarea id="wat" readonly style="display:none;width:100%;height:200px;font:inherit;font-size:14px;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:6px"></textarea>
+<div id="saveBox" style="display:none"><button id="save">💾 এই দিনের হিসাব সেভ করুন</button><div id="sv" class="mu" style="margin:6px 2px"></div>
+<div class="card"><h2>আগের হিসাব</h2><div id="hist" class="mu">কোনো সেভ করা হিসাব নেই।</div></div></div>
+<div class="mu" style="margin:6px 4px 20px">ছবি থেকে পড়া সংখ্যা ভুল হতে পারে। ঘরে ট্যাপ করে ঠিক করে নিন।</div>
+</div>
+
+<div id="camov" style="display:none;position:fixed;inset:0;background:#000;z-index:50;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)"><video id="vid" playsinline muted autoplay style="flex:1;min-height:0;width:100%;object-fit:contain"></video><div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;padding:12px"><button class="sec" id="cclose" style="width:100%;color:#fff;border-color:#fff">বাতিল</button><button id="shot">📸 ছবি তুলুন</button></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const BN="০১২৩৪৫৬৭৮৯";
+const bn=n=>String(n).replace(/[০-৯]/g,d=>BN.indexOf(d));
+const fmt=n=>(n<0?"−":"")+bn(Math.abs(Math.round(n)).toLocaleString("en-IN"));
+const parse=s=>{if(s==null)return 0;s=String(s).replace(/[০-৯]/g,d=>BN.indexOf(d)).replace(/[^\d.\-]/g,"");const v=parseFloat(s);return isNaN(v)?0:v};
+const show=v=>{v=parse(v);return v?String(Math.round(v)):""};
+let S={inc:[],exp:[]};
+function rows(key,box){
+  const c=$(box);c.textContent="";
+  S[key].forEach((r,i)=>{
+    const d=document.createElement("div");d.className="row";
+    const a=document.createElement("input");a.type="text";a.value=r.name||"";a.placeholder="বিবরণ";a.oninput=()=>{r.name=a.value};
+    const b=document.createElement("input");b.type="text";b.className="n";b.inputMode="numeric";b.value=show(r.amount);b.placeholder="টাকা";
+    b.oninput=()=>{r.amount=parse(b.value);calc()};
+    const x=document.createElement("button");x.className="x";x.textContent="✕";x.onclick=()=>{S[key].splice(i,1);rows(key,box);calc()};
+    d.append(a,b,x);c.append(d);
+  });
+}
+const netTxt=v=>v>0?"বাড়তি "+fmt(v):v<0?"কম "+fmt(-v):"০";
+function calc(){
+  const ti=S.inc.reduce((s,r)=>s+(r.amount||0),0), te=S.exp.reduce((s,r)=>s+(r.amount||0),0);
+  const op=parse($("open").value), net=ti-te, ex=op+net;
+  $("ti").textContent=fmt(ti);$("te").textContent=fmt(te);const nt=$("net");nt.textContent=netTxt(net);nt.className=net>0?"ok":net<0?"bad":"";$("exr").textContent=fmt(ex);
+  const ct=$("cnt").value.trim(), d=$("diff");
+  if(ct===""){d.textContent="—";d.className="big"}
+  else{const v=parse(ct)-ex;d.textContent=v===0?"মিলেছে ✓":(v>0?"বেশি ":"কম ")+fmt(Math.abs(v));d.className="big "+(v===0?"ok":"bad")}
+  const nx=$("nxt").value.trim(), base=ct===""?ex:parse(ct);
+  $("mv").textContent=nx===""?"—":fmt(base-parse(nx));
+}
+function render(){rows("inc","inc");rows("exp","exp");calc()}
+$("addI").onclick=()=>{S.inc.push({name:"",amount:0});render()};
+$("addE").onclick=()=>{S.exp.push({name:"",amount:0});render()};
+["open","cnt","nxt"].forEach(i=>$(i).oninput=calc);
+function report(){
+  const sum=a=>a.reduce((s,r)=>s+(r.amount||0),0),op=parse($("open").value),ti=sum(S.inc),te=sum(S.exp),net=ti-te,ex=op+net;
+  const L=[];L.push("📒 দৈনিক হিসাব"+($("date").value?" - "+$("date").value:""));
+  L.push("শুরুর ভাংতি: "+fmt(op),"","জমা:");
+  S.inc.filter(r=>r.name||r.amount).forEach(r=>L.push("+ "+(r.name||"-")+": "+fmt(r.amount||0)));
+  L.push("মোট জমা: "+fmt(ti),"","খরচ:");
+  S.exp.filter(r=>r.name||r.amount).forEach(r=>L.push("- "+(r.name||"-")+": "+fmt(r.amount||0)));
+  L.push("মোট খরচ: "+fmt(te),"","দিনের নেট: "+netTxt(net),"বক্সে থাকার কথা: "+fmt(ex));
+  const ct=$("cnt").value.trim();
+  if(ct!==""){const v=parse(ct)-ex;L.push("বক্সে আসলে আছে: "+fmt(parse(ct)),"মিল: "+(v===0?"মিলেছে ✓":(v>0?"বেশি ":"কম ")+fmt(Math.abs(v))))}
+  const nx=$("nxt").value.trim();
+  if(nx!==""){L.push("পরদিনের ভাংতি: "+fmt(parse(nx)),"বক্স থেকে সরানো: "+fmt((ct===""?ex:parse(ct))-parse(nx)))}
+  return L.join("\n")}
+$("wa").onclick=async()=>{
+  const t=report(),a=$("wat");
+  try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==="AbortError")return}
+  a.value=t;a.style.display="block";a.focus();a.select();
+  try{window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank")}catch(e){}
+  $("st").textContent="সরাসরি খোলা যায়নিলে নিচের লেখা টাকে ধরে Copy করে WhatsApp-এ পেস্ট করুন।"};
+let stream=null;
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$("camov").style.display="none"}
+$("pick").onclick=async()=>{
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1920}},audio:false});
+    const v=$("vid");v.srcObject=stream;await v.play();$("camov").style.display="flex";
+  }catch(e){stopCam();$("st").textContent="সরাসরি ক্যামেরা খোলা যায়নি। ফোনের মেনু থেকে ক্যামেরা বেছে নিন।";$("cam").click()}};
+$("shot").onclick=()=>{const v=$("vid");if(!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);c.toBlob(b=>{stopCam();if(b)onImg({target:{files:[b],value:""}})},"image/jpeg",.92)};
+$("cclose").onclick=stopCam;
+$("pickG").onclick=()=>$("file").click();
+
+function shrink(file){return new Promise((res,rej)=>{
+  const im=new Image,u=URL.createObjectURL(file);
+  im.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(im.width,im.height));
+    const c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    c.toBlob(b=>b?res({blob:b,url:u}):rej(new Error("ছবি পড়া যায়নি")),"image/jpeg",.85)};
+  im.onerror=()=>rej(new Error("ছবি খোলা যায়নি"));im.src=u})}
+
+const PROMPT=`এটি একটি বাংলাদেশি দোকানের হাতে লেখা দৈনিক হিসাবের খাতার ছবি (বাংলা সংখ্যা, টাকায়)। খাতার লেখা পড়ে শুধু JSON দাও, অন্য কিছু নয়, ব্যাকটিক নয়।
+নিয়ম:
+- "ক্যাশ" মানে প্রতিদিনের শুরুর ভাংতি (ক্যাশ বক্সে থাকা খুচরা টাকা), বিক্রির আয় নয়। এটি open ফিল্ডে দাও।
+- খাতার প্রতি লাইনের শেষের অংকটি অনেক সময় চলমান বাকি (সাবটোটাল)। সাবটোটালকে আলাদা জমা বা খরচ ধরবে না। শুধু আসল লাইন-আইটেম নাও।
+- কাটা বা বাতিল লাইন বাদ দাও।
+- যে লাইন যোগ হয়েছে তা income-এ, যা বিয়োগ হয়েছে (ক্রয়, খরচ, বাকি, প্রদান ইত্যাদি) তা expense-এ।
+- সাবটোটালগুলো ব্যবহার করে তোমার পড়া সংখ্যা মিলিয়ে দেখো। না মিললে বা অস্পষ্ট হলে warnings-এ বাংলায় ছোট বাক্যে লেখো।
+- খাতার একদম নিচে লাল কালিতে লেখা ক্যাশ (তারিখসহ) হলো বক্সে গুনে পাওয়া আসল টাকা: এটি counted-এ দাও। এর আগের শেষ সাবটোটাল (বাকি) final_balance-এ দাও। শেষে "বেশি" বা "কম" লেখা থাকলে সেই লাইন diff_note-এ লেখো। পরদিনের ভাংতি আলাদা করে স্পষ্ট লেখা না থাকলে next_day null দাও।
+- প্রতিটি অংক ধীরে দেখো: ৩/৫/৮, ০/৬, ১/৭, ২/৩ গুলিয়ে ফেলো না। দুটো অর্থ হতে পারলে কোনটা সাবটোটালের সাথে মেলে সেটি নাও এবং warnings-এ জানাও।
+- সব amount ইংরেজি সংখ্যায় পূর্ণসংখ্যা, কমা ছাড়া। না পেলে null।
+ফরম্যাট:
+{"date":"dd/mm/yy অথবা null","open":number|null,"income":[{"name":"বাংলায়","amount":number}],"expense":[{"name":"বাংলায়","amount":number}],"counted":number|null,"final_balance":number|null,"next_day":number|null,"diff_note":"string|null","warnings":["..."]}`;
+
+const onImg=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const st=$("st"),w=$("warn"),btn={set disabled(v){$("pick").disabled=v;$("pickG").disabled=v}};w.textContent="";
+  btn.disabled=true;st.textContent="ছবি তৈরি হচ্ছে…";
+  try{
+    const {blob,url}=await shrink(f);const p=$("prev");p.src=url;p.style.display="block";
+    const sample=await window.claude.use("sample");
+    if(!sample){st.textContent="এই পেজে ছবি পড়ার সুবিধা চালু নেই। নিচের ঘরগুলো হাতে লিখে হিসাব করতে পারেন।";return}
+    st.textContent="খাতা পড়া হচ্ছে… ১৫-৩০ সেকেন্ড লাগতে পারে।";
+    const r=await sample(PROMPT,{images:[blob],modelTier:"complex",cache:false});
+    let t=r.text.replace(/```json|```/g,"").trim();t=t.slice(t.indexOf("{"),t.lastIndexOf("}")+1);
+    const j=JSON.parse(t);
+    S.inc=(j.income||[]).map(x=>({name:bn(x.name||""),amount:parse(x.amount)}));
+    S.exp=(j.expense||[]).map(x=>({name:bn(x.name||""),amount:parse(x.amount)}));
+    $("date").value=j.date?bn(j.date):"";$("open").value=show(j.open);$("nxt").value=show(j.next_day);$("cnt").value=show(j.counted);
+    render();
+    const ws=(j.warnings||[]).slice();
+    {const sum=a=>a.reduce((s,r)=>s+(r.amount||0),0),ex=parse(j.open)+sum(S.inc)-sum(S.exp);
+    if(j.final_balance!=null&&ex!==parse(j.final_balance))ws.push("আমার পড়া সংখ্যায় হিসাব দাঁড়ায় "+fmt(ex)+", কিন্তু খাতার শেষ বাকি "+fmt(parse(j.final_balance))+"। কোনো সংখ্যা ভুল পড়া হতে পারে, ছবির সাথে মিলিয়ে দেখুন।")}if(j.diff_note)ws.push("খাতায় লেখা: "+bn(j.diff_note));
+    if(ws.length){const d=document.createElement("div");d.className="warn";d.append("যাচাই করে নিন:");const u=document.createElement("ul");ws.forEach(x=>{const li=document.createElement("li");li.textContent=bn(x);u.append(li)});d.append(u);w.append(d)}
+    st.textContent="পড়া শেষ। নিচে সংখ্যা মিলিয়ে নিন ও দরকারে ঠিক করুন।";
+    $("sheet").scrollIntoView({behavior:"smooth"});
+  }catch(err){
+    st.textContent=err&&err.code==="not_granted"?"অনুমতি দেওয়া হয়নি।":err&&err.code==="rate_limited"?"একটু পরে আবার চেষ্টা করুন।":"ছবি পড়া যায়নি। পরিষ্কার আলোয় পুরো পাতার ছবি তুলে আবার দিন।";
+  }finally{btn.disabled=false;e.target.value=""}
+};
+let col=null,days={};
+function dayKey(){const p=$("date").value.replace(/[০-৯]/g,d=>BN.indexOf(d)).split(/\D+/).filter(Boolean);
+  if(p.length===3){let y=+p[2];if(y<100)y+=2000;return String(y)+p[1].padStart(2,"0")+p[0].padStart(2,"0")}
+  const n=new Date();return String(n.getFullYear())+String(n.getMonth()+1).padStart(2,"0")+String(n.getDate()).padStart(2,"0")}
+function totals(o){const ti=o.inc.reduce((s,r)=>s+(r.amount||0),0),te=o.exp.reduce((s,r)=>s+(r.amount||0),0);return{net:ti-te,ex:(o.open||0)+ti-te}}
+function hist(){
+  const h=$("hist"),ks=Object.keys(days).sort().reverse();h.textContent="";
+  if(!ks.length){h.textContent="কোনো সেভ করা হিসাব নেই।";return}
+  ks.forEach(k=>{const o=days[k],t=totals(o),r=document.createElement("div");r.className="hr";
+    const b=document.createElement("button");
+    let s=(o.date||k)+"  •  নেট "+netTxt(t.net);
+    if(o.cnt!=null&&o.cnt!==""){const v=o.cnt-t.ex;s+=v===0?"  •  মিলেছে ✓":(v>0?"  •  বেশি ":"  •  কম ")+fmt(Math.abs(v))}
+    b.textContent=s;
+    b.onclick=()=>{S.inc=o.inc.map(x=>({...x}));S.exp=o.exp.map(x=>({...x}));
+      $("date").value=o.date||"";$("open").value=show(o.open);$("cnt").value=o.cnt==null||o.cnt===""?"":show(o.cnt);$("nxt").value=o.nxt?show(o.nxt):"";
+      render();window.scrollTo({top:0,behavior:"smooth"});$("st").textContent="সেভ করা হিসাব খোলা হয়েছে।"};
+    const d=document.createElement("button");d.className="d";d.textContent="✕";let armed=false;
+    d.onclick=async()=>{if(!armed){armed=true;d.textContent="মুছুন?";d.style.color="var(--bad)";setTimeout(()=>{armed=false;d.textContent="✕";d.style.color=""},3000);return}
+      try{await col.doc(k).delete();delete days[k];hist()}catch(e){$("sv").textContent="মোছা যায়নি।"}};
+    r.append(b,d);h.append(r)})}
+$("save").onclick=async()=>{
+  if(!col)return;const k=dayKey(),ct=$("cnt").value.trim();
+  const o={key:k,date:$("date").value,open:parse($("open").value),inc:S.inc.filter(r=>r.name||r.amount),exp:S.exp.filter(r=>r.name||r.amount),cnt:ct===""?null:parse(ct),nxt:parse($("nxt").value)};
+  if(days[k]&&days[k].date&&$("date").value&&days[k].date!==$("date").value){}
+  $("save").disabled=true;
+  try{await col.doc(k).set(o);days[k]=o;hist();$("sv").textContent="সেভ হয়েছে ✓ (একই তারিখে আবার সেভ করলে আগেরটা বদলে যাবে)"}
+  catch(e){$("sv").textContent="সেভ করা যায়নি। একটু পরে আবার চেষ্টা করুন।"}
+  finally{$("save").disabled=false}};
+(async()=>{try{
+  const [u,d]=await Promise.all([claude.use("user"),claude.use("db")]);if(!u||!d)return;
+  const id=await u.id();col=d.collection("data/users/"+id+"/lists/days");
+  $("saveBox").style.display="block";
+  const snap=await col.get();snap.docs.forEach(x=>{days[x.id]=x.data()});hist();
+}catch(e){}})();
+$("cam").onchange=onImg;$("file").onchange=onImg;
+S.inc=[{name:"",amount:0}];S.exp=[{name:"",amount:0}];render();
+</script></main></body></html>
